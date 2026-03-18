@@ -1,0 +1,66 @@
+import requests
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import List, Dict
+
+def fetch_weather(city: str, api_key: str) -> Dict:
+    """
+    Fetch weather data for a city using OpenWeatherMap API.
+    """
+    url = f"http://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}&units=metric"
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        return {
+            'city': city,
+            'temp': data['main']['temp'],
+            'description': data['weather'][0]['description'],
+            'humidity': data['main']['humidity']
+        }
+    except requests.RequestException as e:
+        return {'city': city, 'error': str(e)}
+
+def get_weather_for_cities(cities: List[str], api_key: str, max_workers: int = 5) -> List[Dict]:
+    """
+    Fetch weather for multiple cities concurrently using ThreadPoolExecutor (futures).
+    """
+    results = []
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        # Submit all tasks, getting futures
+        future_to_city = {executor.submit(fetch_weather, city, api_key): city for city in cities}
+        
+        # Collect results as futures complete
+        for future in as_completed(future_to_city):
+            city = future_to_city[future]
+            try:
+                result = future.result()
+                results.append(result)
+            except Exception as e:
+                results.append({'city': city, 'error': str(e)})
+    return results
+
+def main():
+    # Replace with your OpenWeatherMap API key (get free at https://openweathermap.org/api)
+import argparse
+import sys
+
+parser = argparse.ArgumentParser(description='Fetch weather for cities concurrently')
+parser.add_argument('--cities', nargs='+', default=["London", "New York", "Tokyo", "Sydney", "Paris"], help='List of cities')
+parser.add_argument('--api-key', required=True, help='OpenWeatherMap API key')
+args = parser.parse_args()
+API_KEY = args.api_key
+    
+
+    
+    print("Fetching weather for cities concurrently using futures...\n")
+    
+    results = get_weather_for_cities(cities, API_KEY)
+    
+    for result in results:
+        if 'error' in result:
+            print(f"{result['city']}: Error - {result['error']}")
+        else:
+            print(f"{result['city']}: {result['temp']}°C, {result['description']}, Humidity: {result['humidity']}%")
+
+if __name__ == "__main__":
+    main()

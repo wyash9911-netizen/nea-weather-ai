@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeoWeather AI - Futuristic Forecast</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Orbitron', 'Rajdhani', monospace;
+            background: linear-gradient(-45deg, #0f0f23, #1a0033, #0f0f23, #1a1a3e);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #00ffff;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .container {
+            background: rgba(10,10,30,0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0,255,255,0.3);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(0,255,255,0.2), inset 0 0 30px rgba(0,255,255,0.1);
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            animation: containerGlow 3s ease-in-out infinite alternate;
+        }
+        @keyframes containerGlow {
+            from { box-shadow: 0 0 50px rgba(0,255,255,0.2), inset 0 0 30px rgba(0,255,255,0.1); }
+            to { box-shadow: 0 0 80px rgba(0,255,255,0.4), inset 0 0 50px rgba(0,255,255,0.2); }
+        }
+        h1 {
+            color: white;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+            font-weight: 400;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        .save-key {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+            color: #00ffff;
+        }
+        .save-key input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #00ffff;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 1px solid rgba(0,255,255,0.5);
+            border-radius: 50px;
+            font-size: 1rem;
+            outline: none;
+            background: rgba(0,0,20,0.8);
+            color: #00ffff;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0,255,255,0.1);
+            transition: all 0.3s;
+        }
+        input[type="text"]:focus {
+            box-shadow: 0 0 30px rgba(0,255,255,0.5);
+            border-color: #00ffff;
+        }
+        button {
+            padding: 15px 25px;
+            border: 1px solid rgba(0,255,255,0.5);
+            border-radius: 50px;
+            background: linear-gradient(45deg, rgba(0,255,255,0.2), rgba(0,200,255,0.2));
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+            color: #00ffff;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(0,255,255,0.5);
+            box-shadow: 0 0 20px rgba(0,255,255,0.2);
+        }
+        button:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0,255,255,0.4);
+            background: linear-gradient(45deg, rgba(0,255,255,0.4), rgba(0,200,255,0.4));
+        }
+        .loading { display: none; }
+        .loading.active { display: inline; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .current-weather {
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            display: none;
+        }
+        .current-weather.show { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .temp { 
+            font-size: 4rem; 
+            font-weight: 900; 
+            color: #00ffff;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 20px rgba(0,255,255,0.8);
+            animation: tempGlow 2s ease-in-out infinite alternate;
+        }
+        @keyframes tempGlow {
+            from { text-shadow: 0 0 20px rgba(0,255,255,0.8); }
+            to { text-shadow: 0 0 40px rgba(0,255,255,1), 0 0 60px rgba(0,255,255,0.5); }
+        }
+        .description { 
+            font-size: 1.5rem; 
+            color: #00ff88;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(0,255,136,0.5);
+            font-weight: 600;
+        }
+        .details { display: flex; justify-content: space-around; color: #00ffff; }
+        .detail { text-align: center; text-shadow: 0 0 10px rgba(0,255,255,0.3); }
+        .forecast { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .forecast-day {
+            background: rgba(0,0,30,0.8);
+            border: 1px solid rgba(0,255,255,0.3);
+            border-radius: 15px;
+            padding: 1rem;
+            color: #00ffff;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 5px 20px rgba(0,255,255,0.1);
+            transition: all 0.3s;
+            transform: translateZ(0);
+        }
+        .forecast-day:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 40px rgba(0,255,255,0.3);
+        }
+        .forecast-day.high-temp { 
+            border-color: #ff0080;
+            box-shadow: 0 0 20px rgba(255,0,128,0.4);
+        }
+        .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap; }
+        .tabs { display: flex; gap: 5px; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap; }
+        .tab-btn { 
+            padding: 10px 20px; 
+            background: rgba(0,255,255,0.2); 
+            border: 1px solid rgba(0,255,255,0.5); 
+            border-radius: 25px; 
+            color: #00ffff; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+        }
+        .tab-btn.active, .tab-btn:hover { 
+            background: rgba(0,255,255,0.5); 
+            box-shadow: 0 0 20px rgba(0,255,255,0.5); 
+            transform: scale(1.05); 
+        }
+        .tab-content { animation: fadeIn 0.5s; }
+        .holographic {
+            background: linear-gradient(45deg, rgba(0,255,255,0.1), rgba(0,255,255,0.05));
+            border: 1px solid rgba(0,255,255,0.3);
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 95% 100%, 0 100%);
+            transform: perspective(1000px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(0,255,255,0.2), inset 0 0 20px rgba(0,255,255,0.1);
+        }
+        #preloader { z-index: 10; transition: opacity 0.5s; }
+        #preloader.hidden { opacity: 0; pointer-events: none; }
+        .error { color: #ff6b6b; background: rgba(255,107,107,0.2); padding: 1rem; border-radius: 10px; display: none; }
+        .theme-toggle { position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 2rem; color: white; cursor: pointer; }
+        body.dark { background: linear-gradient(135deg, #2d3436 0%, #636e72 50%, #1e272e 100%); }
+        body.dark .container { background: rgba(0,0,0,0.4); }
+        @media (max-width: 600px) { .temp { font-size: 3rem; } h1 { font-size: 2rem; } }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <button class="theme-toggle" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+    <div class="container">
+        <h1>NeoWeather AI</h1>
+        <div id="preloader" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+            <div style="font-size: 3rem; animation: spin 2s linear infinite; color: #00ffff; text-shadow: 0 0 20px #00ffff;">🌐</div>
+            <p style="color: #00ff88; margin-top: 1rem;">Initializing Neural Weather Matrix...</p>
+        </div>
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter city or your location...">
+            <button onclick="searchLocation()"><i class="fas fa-search"></i></button>
+            <button id="voiceBtn" onclick="toggleVoice()" title="Voice Search"><i class="fas fa-microphone"></i></button>
+            <div class="loading" id="loading"><i class="fas fa-spinner"></i></div>
+        </div>
+        <div class="controls">
+            <button id="radarToggle" onclick="toggleRadar()">🛰️ Radar</button>
+            <button id="soundToggle" onclick="toggleSound()">🔊 Audio</button>
+        </div>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('current')">Current</button>
+            <button class="tab-btn" onclick="switchTab('hourly')">Hourly</button>
+            <button class="tab-btn" onclick="switchTab('forecast')">5-Day</button>
+            <button class="tab-btn" onclick="switchTab('alerts')">Alerts</button>
+        </div>
+        <div id="error" class="error"></div>
+        <div id="tab-contents">
+            <div id="current-tab" class="tab-content holographic">
+                <div class="temp" id="temp"></div>
+                <div class="description" id="description"></div>
+        <div class="details" style="flex-wrap: wrap;">
+                    <div class="detail">
+                        <i class="fas fa-tint"></i><br><span id="humidity">--</span>%
+                    </div>
+                    <div class="detail">
+                        <i class="fas fa-wind"></i><br><span id="wind">--</span> m/s
+                    </div>
+                    <div class="detail">
+                        <i class="fas fa-sun"></i><br><span id="uv">--</span>
+                    </div>
+                    <div class="detail">
+                        <i class="fas fa-compress-arrows-alt"></i><br><span id="pressure">--</span> hPa
+                    </div>
+                    <div class="detail">
+                        <i class="fas fa-sunrise"></i><br><span id="sunrise">--</span> / <span id="sunset">--</span>
+                    </div>
+                </div>
+            </div>
+            <div id="hourly-tab" class="tab-content holographic" style="display:none;">
+                <div id="hourly-forecast"></div>
+            </div>
+            <div id="forecast-tab" class="tab-content holographic" style="display:none;">
+                <div class="forecast" id="forecast"></div>
+            </div>
+            <div id="alerts-tab" class="tab-content holographic" style="display:none;">
+                <div id="alerts"></div>
+            </div>
+        </div>
+
+        <div id="map-container" style="height: 300px; margin-top: 2rem; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,255,255,0.3);">
+            <div id="weather-map" style="height: 100%;"></div>
+        </div>
+    </div>
+    
+<!-- GPS button removed - auto-load now -->
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+    <script>
+        // Theme toggle onclick already in HTML
+    </script>
+</body>
+</html>
